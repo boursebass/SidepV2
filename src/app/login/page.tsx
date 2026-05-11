@@ -14,9 +14,9 @@ export default function LoginPage() {
 
   const [result, formAction, isPending] = useActionState<SignInResult | null, FormData>(
     async (_prev, formData) => {
-      const studentId = String(formData.get('studentId') ?? '');
+      const localPart = String(formData.get('emailLocal') ?? '').toLowerCase();
       const out = await signInWithMagicLink(formData);
-      if (out.ok) setSentEmail(`${studentId}@potros.itson.edu.mx`);
+      if (out.ok) setSentEmail(`${localPart}@potros.itson.edu.mx`);
       return out;
     },
     null,
@@ -206,12 +206,12 @@ export default function LoginPage() {
             }}
           >
             <Field
-              label="Matrícula"
-              hint="Te enviamos el enlace a tu correo @potros.itson.edu.mx"
+              label="Correo institucional"
+              hint="Solo el usuario, sin @potros.itson.edu.mx"
             >
               <Input
-                name="studentId"
-                placeholder="00012345"
+                name="emailLocal"
+                placeholder="sebastian.sanchez261121"
                 prefix={<Icon name="mail" size={18} />}
                 suffix={
                   <span
@@ -222,8 +222,7 @@ export default function LoginPage() {
                   </span>
                 }
                 autoComplete="username"
-                inputMode="numeric"
-                pattern="\d{6,10}"
+                pattern="[a-zA-Z0-9._-]+"
                 required
               />
             </Field>

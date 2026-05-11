@@ -18,8 +18,14 @@ import { env } from '@/lib/env';
  *        Email Auth → Magic Link enabled.
  */
 
+// El localpart del correo institucional: nombre.apellido + matrícula.
+// Ej: "sebastian.sanchez261121" → sebastian.sanchez261121@potros.itson.edu.mx
 const FormSchema = z.object({
-  studentId: z.string().regex(/^\d{6,10}$/, 'La matrícula debe ser 6–10 dígitos'),
+  emailLocal: z
+    .string()
+    .min(3, 'Muy corto')
+    .max(64, 'Muy largo')
+    .regex(/^[a-z0-9._-]+$/i, 'Solo letras, números, puntos, guiones'),
 });
 
 export type SignInResult =
@@ -28,14 +34,14 @@ export type SignInResult =
 
 export async function signInWithMagicLink(formData: FormData): Promise<SignInResult> {
   const parsed = FormSchema.safeParse({
-    studentId: formData.get('studentId'),
+    emailLocal: formData.get('emailLocal'),
   });
 
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Matrícula inválida' };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Correo inválido' };
   }
 
-  const email = `${parsed.data.studentId}@potros.itson.edu.mx`;
+  const email = `${parsed.data.emailLocal.toLowerCase()}@potros.itson.edu.mx`;
   const supabase = await createClient();
 
   const { error } = await supabase.auth.signInWithOtp({
