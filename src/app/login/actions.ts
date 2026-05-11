@@ -1,61 +1,86 @@
 'use server';
 
 import { z } from 'zod';
+import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { env } from '@/lib/env';
 
 /**
- * Server Action — magic link sign-in restringido a @potros.itson.edu.mx.
- *
- * Cuando el usuario active Bloque 8 con credenciales reales:
- *   1. Reemplazar `setSent(true)` en src/app/login/page.tsx por:
- *        const result = await signInWithMagicLink(formData);
- *        if (result.ok) setSent(true); else setError(result.error);
- *   2. Asegurar que src/app/auth/callback/route.ts esté presente (sí, está).
- *   3. En Supabase Dashboard → Auth → URL Configuration:
- *        Site URL = NEXT_PUBLIC_SITE_URL
- *        Redirect URLs = NEXT_PUBLIC_SITE_URL + /auth/callback
- *        Email Auth → Magic Link enabled.
+ * Auth con email+password, restringido a localpart + @potros.itson.edu.mx.
+ * El trigger SQL `enforce_potros_domain` aplica una segunda capa de
+ * validación en DB para que ningún email externo entre por más bypass UI.
  */
 
-// El localpart del correo institucional: nombre.apellido + matrícula.
-// Ej: "sebastian.sanchez261121" → sebastian.sanchez261121@potros.itson.edu.mx
-const FormSchema = z.object({
-  emailLocal: z
-    .string()
-    .min(3, 'Muy corto')
-    .max(64, 'Muy largo')
-    .regex(/^[a-z0-9._-]+$/i, 'Solo letras, números, puntos, guiones'),
-});
+const EmailLocalSchema = z
+  .string()
+  .min(3, 'Correo muy corto')
+  .max(64, 'Correo muy largo')
+  .regex(/^[a-z0-9._-]+$/i, 'Solo letras, números, puntos, guiones');
 
-export type SignInResult =
-  | { ok: true }
+const PasswordSchema = z
+  .string()
+  .min(8, 'Contraseña mínimo 8 caracteres')
+  .max(72, 'Contraseña muy larga');
+
+const FullNameSchema = z
+  .string()
+  .min(2, 'Nombre completo requerido')
+  .max(120, 'Nombre muy largo');
+
+export type AuthResult =
+  | { ok: true; mode: 'signin' | 'signup' }
   | { ok: false; error: string };
 
-export async function signInWithMagicLink(formData: FormData): Promise<SignInResult> {
-  const parsed = FormSchema.safeParse({
-    emailLocal: formData.get('emailLocal'),
+function buildEmail(local: string) {
+  return `${local.toLowerCase()}@potros.itson.edu.mx`;
+}
+
+export async function signInWithPassword(formData: FormData): Promise<AuthResult> {
+  const local = EmailLocalSchema.safeParse(formData.get('emailLocal'));
+  const pw = PasswordSchema.safeParse(formData.get('password'));
+  if (!local.success) return { ok: false, error: local.error.issues[0]?.message ?? 'Correo inválido' };
+  if (!pw.success) return { ok: false, error: pw.error.issues[0]?.message ?? 'Contraseña inválida' };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: buildEmail(local.data),
+    password: pw.data,
   });
 
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Correo inválido' };
+  if (error) {
+    return { ok: false, error: 'Correo o contraseña incorrectos' };
   }
+  return { ok: true, mode: 'signin' };
+}
 
-  const email = `${parsed.data.emailLocal.toLowerCase()}@potros.itson.edu.mx`;
+export async function signUpWithPassword(formData: FormData): Promise<AuthResult> {
+  const local = EmailLocalSchema.safeParse(formData.get('emailLocal'));
+  const pw = PasswordSchema.safeParse(formData.get('password'));
+  const name = FullNameSchema.safeParse(formData.get('fullName'));
+  if (!local.success) return { ok: false, error: local.error.issues[0]?.message ?? 'Correo inválido' };
+  if (!pw.success) return { ok: false, error: pw.error.issues[0]?.message ?? 'Contraseña inválida' };
+  if (!name.success) return { ok: false, error: name.error.issues[0]?.message ?? 'Nombre inválido' };
+
   const supabase = await createClient();
-
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
+  const { error } = await supabase.auth.signUp({
+    email: buildEmail(local.data),
+    password: pw.data,
     options: {
-      emailRedirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
-      shouldCreateUser: true,
+      data: { full_name: name.data },
     },
   });
 
   if (error) {
-    console.error('[login] signInWithOtp failed:', error.message);
-    return { ok: false, error: 'No pudimos enviar el enlace. Intenta de nuevo en unos segundos.' };
+    const msg = error.message.toLowerCase();
+    if (msg.includes('already registered') || msg.includes('already been registered')) {
+      return { ok: false, error: 'Este correo ya está registrado. Inicia sesión.' };
+    }
+    return { ok: false, error: error.message };
   }
+  return { ok: true, mode: 'signup' };
+}
 
-  return { ok: true };
+export async function signOut(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect('/login');
 }

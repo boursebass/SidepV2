@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { Container } from '@/components/layout/container';
 import { PageHeader } from '@/components/layout/page-header';
 import { Card } from '@/components/ui/card';
@@ -9,9 +8,9 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { Icon } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/perfil/theme-switcher';
 import { useStore } from '@/lib/store';
+import { signOut } from '@/app/login/actions';
 
 export default function PerfilPage() {
-  const router = useRouter();
   const { state } = useStore();
   const initials = state.user.name
     .split(' ')
@@ -60,7 +59,7 @@ export default function PerfilPage() {
                     {state.user.name}
                   </div>
                   <div className="sd-mono" style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-                    {state.user.studentId}@potros.itson.edu.mx
+                    {state.user.email || `${state.user.studentId}@potros.itson.edu.mx`}
                   </div>
                 </div>
               </div>
@@ -123,14 +122,16 @@ export default function PerfilPage() {
               </div>
             </Card>
 
-            <Button
-              variant="danger"
-              size="md"
-              icon={<Icon name="ban" size={16} />}
-              onClick={() => router.push('/login')}
-            >
-              Cerrar sesión
-            </Button>
+            <form action={signOut}>
+              <Button
+                type="submit"
+                variant="danger"
+                size="md"
+                icon={<Icon name="ban" size={16} />}
+              >
+                Cerrar sesión
+              </Button>
+            </form>
           </div>
         </div>
       </Container>

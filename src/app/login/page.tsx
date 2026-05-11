@@ -1,85 +1,36 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/icons';
 import { PotrosLogo } from '@/components/potros-logo';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { signInWithMagicLink, type SignInResult } from './actions';
+import { signInWithPassword, signUpWithPassword, type AuthResult } from './actions';
+
+type Mode = 'signin' | 'signup';
 
 export default function LoginPage() {
-  const [sentEmail, setSentEmail] = useState('');
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>('signin');
 
-  const [result, formAction, isPending] = useActionState<SignInResult | null, FormData>(
+  const [result, formAction, isPending] = useActionState<AuthResult | null, FormData>(
     async (_prev, formData) => {
-      const localPart = String(formData.get('emailLocal') ?? '').toLowerCase();
-      const out = await signInWithMagicLink(formData);
-      if (out.ok) setSentEmail(`${localPart}@potros.itson.edu.mx`);
+      const action = mode === 'signin' ? signInWithPassword : signUpWithPassword;
+      const out = await action(formData);
+      if (out.ok) {
+        // Pequeño delay para que la sesión cookie se establezca
+        router.refresh();
+        router.push('/reservar');
+      }
       return out;
     },
     null,
   );
 
-  const sent = result?.ok === true;
   const error = result && result.ok === false ? result.error : null;
-
-  if (sent) {
-    return (
-      <div
-        style={{
-          minHeight: '100vh',
-          background: 'var(--bg)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 24,
-        }}
-      >
-        <Card style={{ maxWidth: 420, width: '100%', padding: 32, textAlign: 'center' }}>
-          <div
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 22,
-              margin: '0 auto 18px',
-              background: 'var(--potros-yellow)',
-              color: 'var(--itson-blue-900)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: 'var(--shadow-3)',
-            }}
-          >
-            <Icon name="mail" size={32} stroke={1.8} />
-          </div>
-          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.4 }}>
-            Revisa tu correo
-          </div>
-          <div
-            style={{
-              fontSize: 14,
-              color: 'var(--text-2)',
-              marginTop: 8,
-              lineHeight: 1.5,
-            }}
-          >
-            Enviamos un enlace a{' '}
-            <span className="sd-mono" style={{ color: 'var(--text)' }}>
-              {sentEmail}
-            </span>
-            . Caduca en 10 minutos.
-          </div>
-          <div style={{ marginTop: 18 }}>
-            <Button variant="ghost" size="sm" onClick={() => window.location.reload()}>
-              ← Cambiar correo
-            </Button>
-          </div>
-        </Card>
-      </div>
-    );
-  }
+  const signupSuccess = result?.ok && result.mode === 'signup';
 
   return (
     <div
@@ -190,14 +141,17 @@ export default function LoginPage() {
           `}</style>
 
           <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.5, lineHeight: 1.1 }}>
-            Inicia sesión
+            {mode === 'signin' ? 'Inicia sesión' : 'Crea tu cuenta'}
           </div>
           <div style={{ fontSize: 14, color: 'var(--text-2)', marginTop: 6 }}>
-            Te mandamos un enlace mágico al correo. Sin contraseña.
+            {mode === 'signin'
+              ? 'Con tu correo institucional y contraseña.'
+              : 'Solo correos @potros.itson.edu.mx.'}
           </div>
 
           <form
             action={formAction}
+            key={mode}
             style={{
               marginTop: 24,
               display: 'flex',
@@ -205,6 +159,19 @@ export default function LoginPage() {
               gap: 14,
             }}
           >
+            {mode === 'signup' && (
+              <Field label="Nombre completo">
+                <Input
+                  name="fullName"
+                  placeholder="Sebastián Sánchez"
+                  prefix={<Icon name="user" size={18} />}
+                  autoComplete="name"
+                  required
+                  minLength={2}
+                />
+              </Field>
+            )}
+
             <Field
               label="Correo institucional"
               hint="Solo el usuario, sin @potros.itson.edu.mx"
@@ -226,6 +193,21 @@ export default function LoginPage() {
                 required
               />
             </Field>
+
+            <Field
+              label="Contraseña"
+              hint={mode === 'signup' ? 'Mínimo 8 caracteres' : undefined}
+            >
+              <Input
+                name="password"
+                type="password"
+                placeholder="••••••••"
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                required
+                minLength={8}
+              />
+            </Field>
+
             {error && (
               <div
                 style={{
@@ -240,15 +222,86 @@ export default function LoginPage() {
                 {error}
               </div>
             )}
+
+            {signupSuccess && (
+              <div
+                style={{
+                  background: 'var(--success-50)',
+                  color: 'var(--success)',
+                  borderRadius: 10,
+                  padding: '10px 12px',
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                Cuenta creada. Entrando…
+              </div>
+            )}
+
             <Button
               type="submit"
               variant="primary"
               disabled={isPending}
-              icon={<Icon name="send" size={18} />}
+              icon={<Icon name={mode === 'signin' ? 'arrowRight' : 'check'} size={18} />}
             >
-              {isPending ? 'Enviando…' : 'Enviar enlace mágico'}
+              {isPending
+                ? mode === 'signin'
+                  ? 'Entrando…'
+                  : 'Creando cuenta…'
+                : mode === 'signin'
+                  ? 'Entrar'
+                  : 'Crear cuenta'}
             </Button>
           </form>
+
+          <div
+            style={{
+              fontSize: 13,
+              color: 'var(--text-2)',
+              textAlign: 'center',
+              marginTop: 18,
+            }}
+          >
+            {mode === 'signin' ? (
+              <>
+                ¿No tienes cuenta?{' '}
+                <button
+                  onClick={() => setMode('signup')}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--itson-blue)',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontSize: 13,
+                    padding: 0,
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  Regístrate
+                </button>
+              </>
+            ) : (
+              <>
+                ¿Ya tienes cuenta?{' '}
+                <button
+                  onClick={() => setMode('signin')}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--itson-blue)',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontSize: 13,
+                    padding: 0,
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  Inicia sesión
+                </button>
+              </>
+            )}
+          </div>
 
           <div
             style={{
@@ -256,7 +309,7 @@ export default function LoginPage() {
               color: 'var(--text-3)',
               textAlign: 'center',
               lineHeight: 1.5,
-              marginTop: 20,
+              marginTop: 16,
             }}
           >
             Al continuar aceptas el <u>reglamento de uso</u> de instalaciones

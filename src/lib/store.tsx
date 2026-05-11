@@ -1,21 +1,28 @@
 'use client';
 
 /**
- * Mock client-side store. Sustituye al auth real mientras se construye la UI.
- * REEMPLAZAR en Bloque 8 cuando se enchufe Supabase: el role/verification deben
- * venir de profiles via Server Actions, no de Context.
+ * Client-side store.
+ *
+ * - El `user` viene del profile real de Supabase (cargado server-side en root
+ *   layout y pasado vía `initialProfile`). Si no hay sesión, usa un fallback
+ *   genérico que solo se ve en /login (otras rutas están detrás de auth guard).
+ * - El `draft` y el rol switch (admin/student) viven en client state porque
+ *   son interacciones de UI.
  */
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Database } from '@/types/database';
+import type { InitialProfile } from '@/app/providers';
 
 type VerificationStatus = Database['public']['Enums']['verification_status'];
 type Campus = Database['public']['Enums']['campus'];
 type Sport = Database['public']['Enums']['sport'];
 
 type User = {
+  id: string | null;
   name: string;
   studentId: string;
+  email: string;
   verification: VerificationStatus;
   isAdmin: boolean;
 };
@@ -33,20 +40,21 @@ export type AppState = {
   draft: Draft;
 };
 
-const initialState: AppState = {
-  user: {
-    name: 'Andrea Quiroz',
-    studentId: '00018342',
-    verification: 'verificado',
-    isAdmin: false,
-  },
-  draft: {
-    campus: null,
-    sport: null,
-    facility: null,
-    slot: null,
-    date: 'Hoy',
-  },
+const FALLBACK_USER: User = {
+  id: null,
+  name: 'Invitado',
+  studentId: '',
+  email: '',
+  verification: 'sin_fotos',
+  isAdmin: false,
+};
+
+const initialDraft: Draft = {
+  campus: null,
+  sport: null,
+  facility: null,
+  slot: null,
+  date: 'Hoy',
 };
 
 type StoreValue = {
@@ -59,8 +67,29 @@ type StoreValue = {
 
 const StoreContext = createContext<StoreValue | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(initialState);
+function profileToUser(profile: InitialProfile): User {
+  if (!profile) return FALLBACK_USER;
+  return {
+    id: profile.id,
+    name: profile.fullName,
+    studentId: profile.studentId,
+    email: profile.email,
+    verification: profile.verification,
+    isAdmin: profile.role === 'admin',
+  };
+}
+
+export function StoreProvider({
+  children,
+  initialProfile,
+}: {
+  children: ReactNode;
+  initialProfile: InitialProfile;
+}) {
+  const [state, setState] = useState<AppState>(() => ({
+    user: profileToUser(initialProfile),
+    draft: initialDraft,
+  }));
 
   const setRole = useCallback((role: 'student' | 'admin') => {
     setState((s) => ({ ...s, user: { ...s.user, isAdmin: role === 'admin' } }));
@@ -75,7 +104,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetDraft = useCallback(() => {
-    setState((s) => ({ ...s, draft: initialState.draft }));
+    setState((s) => ({ ...s, draft: initialDraft }));
   }, []);
 
   const value = useMemo<StoreValue>(
