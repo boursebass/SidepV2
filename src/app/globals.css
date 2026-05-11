@@ -1,26 +1,265 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   SIDEP design tokens — institutional ITSON / Potros.
+   Mantenidas como CSS variables para que primitivos las consuman vía var()
+   sin bloquearnos a la nomenclatura de Tailwind. Adicionalmente expuestas
+   al theme de Tailwind v4 para text-itson-blue / bg-potros-yellow / etc.
+   ============================================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --itson-blue:        #002F87;
+  --itson-blue-700:    #002569;
+  --itson-blue-900:    #001942;
+  --itson-blue-50:     #EAF0FB;
+  --itson-blue-100:    #D2DDF3;
+
+  /* Paleta sin amarillo: el acento que antes era #FFD100 ahora es blanco puro,
+     manteniendo nombre de variable para no romper 30+ referencias en código. */
+  --potros-yellow:     #FFFFFF;
+  --potros-yellow-700: #C9D2E0;
+  --potros-yellow-50:  #EAF0FB;
+
+  --bg:           #F4F5F7;
+  --surface:      #FFFFFF;
+  --surface-2:    #F9FAFB;
+  --surface-sunk: #EEF0F3;
+
+  --border:        rgba(10, 12, 20, 0.08);
+  --border-strong: rgba(10, 12, 20, 0.16);
+
+  --text:         #0A0E1A;
+  --text-2:       #4B5163;
+  --text-3:       #8A8FA0;
+  --text-on-blue: #FFFFFF;
+
+  --success:    #0E8C4A;
+  --success-50: #E6F5EC;
+  --warning:    #B8770D;
+  --warning-50: #FFF3DC;
+  --danger:     #C2362B;
+  --danger-50:  #FBEAE7;
+  --info:       var(--itson-blue);
+  --info-50:    var(--itson-blue-50);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Alias intencional: toda la app usa Geist Sans. La clase .sd-mono mantiene
+     este alias + features tabulares para alinear números (horarios, IDs). */
+  --font-mono: var(--font-sans);
+
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-3: 14px;
+  --r-4: 20px;
+  --r-pill: 9999px;
+
+  --shadow-1: 0 1px 2px rgba(10, 14, 26, 0.04), 0 1px 1px rgba(10, 14, 26, 0.03);
+  --shadow-2: 0 4px 12px rgba(10, 14, 26, 0.06), 0 1px 2px rgba(10, 14, 26, 0.04);
+  --shadow-3: 0 12px 32px rgba(10, 14, 26, 0.10), 0 2px 6px rgba(10, 14, 26, 0.05);
+}
+
+[data-theme="dark"] {
+  --bg:           #0B0E15;
+  --surface:      #14181F;
+  --surface-2:    #181C25;
+  --surface-sunk: #0F131A;
+
+  --border:        rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --text:   #F4F5F7;
+  --text-2: #B7BCCA;
+  --text-3: #7B8194;
+
+  --itson-blue-50:  #1A2240;
+  --itson-blue-100: #202A55;
+
+  --success-50: #0E2A1C;
+  --warning-50: #2E230C;
+  --danger-50:  #2E1310;
+  --info-50:    var(--itson-blue-50);
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 6px 16px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 16px 36px rgba(0, 0, 0, 0.5);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-itson-blue:     var(--itson-blue);
+  --color-itson-blue-700: var(--itson-blue-700);
+  --color-itson-blue-900: var(--itson-blue-900);
+  --color-itson-blue-50:  var(--itson-blue-50);
+  --color-itson-blue-100: var(--itson-blue-100);
+  --color-potros-yellow:     var(--potros-yellow);
+  --color-potros-yellow-700: var(--potros-yellow-700);
+  --color-potros-yellow-50:  var(--potros-yellow-50);
+
+  --color-bg:           var(--bg);
+  --color-surface:      var(--surface);
+  --color-surface-2:    var(--surface-2);
+  --color-surface-sunk: var(--surface-sunk);
+
+  --color-border:        var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-text:   var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-on-blue: var(--text-on-blue);
+
+  --color-success:    var(--success);
+  --color-success-50: var(--success-50);
+  --color-warning:    var(--warning);
+  --color-warning-50: var(--warning-50);
+  --color-danger:     var(--danger);
+  --color-danger-50:  var(--danger-50);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --breakpoint-lg: 960px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.011em;
+}
+
+/* ============================================================================
+   Web shell utility classes — used by layout/* primitives.
+   Same selectors as the prototype (sw-*) so visual diffs stay traceable.
+   ============================================================================ */
+
+.sw-app { display: flex; min-height: 100vh; flex-direction: column; }
+.sw-aside { display: none; }
+.sw-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sw-main-scroll { flex: 1; overflow-y: auto; }
+.sw-mobnav { position: sticky; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--border); }
+.sw-topbar { background: var(--itson-blue); color: #fff; }
+.sw-mobbar { display: block; }
+.sw-deskbar { display: none; }
+
+.sw-container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
+
+.sw-page-header {
+  background: var(--itson-blue);
+  color: #fff;
+  padding: 14px 16px 16px;
+  position: relative;
+}
+.sw-page-header::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -2px;
+  height: 3px;
+  background: var(--potros-yellow);
+  border-radius: 2px;
+}
+
+.sw-only-desk { display: none; }
+.sw-only-mob  { display: block; }
+
+@media (min-width: 960px) {
+  .sw-app { flex-direction: row; }
+  .sw-aside {
+    display: flex;
+    flex-direction: column;
+    width: 256px;
+    flex-shrink: 0;
+    background: var(--itson-blue);
+    color: #fff;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 22px 14px 18px;
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06);
+  }
+  .sw-mobnav  { display: none; }
+  .sw-mobbar  { display: none; }
+  .sw-deskbar { display: flex; }
+  .sw-only-desk { display: block; }
+  .sw-only-mob  { display: none; }
+
+  .sw-page-header { background: transparent; color: var(--text); padding: 28px 0 18px; }
+  .sw-page-header::after { display: none; }
+  .sw-topbar { display: none; }
+
+  .sw-container { padding: 0 32px; }
+}
+
+.sw-card-hover { transition: box-shadow .15s, transform .1s, border-color .15s; }
+.sw-card-hover:hover { box-shadow: var(--shadow-2); border-color: var(--border-strong); }
+.sw-card-hover:active { transform: scale(0.998); }
+
+.sw-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  transition: background .12s, color .12s;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  width: 100%;
+  text-align: left;
+}
+.sw-nav-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.sw-nav-item.on {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--potros-yellow);
+}
+.sw-nav-item .sw-nav-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--potros-yellow);
+  color: var(--itson-blue-900);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.sw-noscroll::-webkit-scrollbar { display: none; }
+.sw-noscroll { scrollbar-width: none; }
+
+.sw-brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 18px; cursor: pointer; }
+.sw-brand-name { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+.sw-brand-sub  { font-size: 11.5px; opacity: 0.7; }
+
+button:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--potros-yellow);
+  outline-offset: 2px;
+}
+a { color: inherit; }
+
+.sd-mono { font-family: var(--font-mono); font-feature-settings: "tnum", "ss01"; }
+
+@keyframes sd-skeleton {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+.sd-skel {
+  background: linear-gradient(90deg,
+    var(--surface-sunk) 0%, var(--bg) 50%, var(--surface-sunk) 100%);
+  background-size: 200px 100%;
+  animation: sd-skeleton 1.4s ease-in-out infinite;
+  border-radius: var(--r-2);
 }

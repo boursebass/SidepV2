@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Círculo base blanco -->
+  <circle cx="100" cy="100" r="96" fill="white" opacity="0.12"/>
+  <circle cx="100" cy="100" r="96" stroke="white" stroke-width="2" opacity="0.3"/>
+
+  <!-- Silueta de caballo (Potros) -->
+  <g fill="white">
+    <!-- Cabeza -->
+    <ellipse cx="120" cy="58" rx="18" ry="14" transform="rotate(-15 120 58)"/>
+    <!-- Hocico -->
+    <ellipse cx="134" cy="68" rx="10" ry="7" transform="rotate(-10 134 68)"/>
+    <!-- Fosa nasal -->
+    <ellipse cx="139" cy="72" rx="3" ry="2" fill="#003087"/>
+    <!-- Ojo -->
+    <circle cx="116" cy="52" r="3" fill="#003087"/>
+    <circle cx="117" cy="51" r="1" fill="white"/>
+    <!-- Oreja -->
+    <polygon points="110,44 106,34 116,40"/>
+    <!-- Melena -->
+    <path d="M104 48 Q96 42 90 50 Q88 58 94 62 Q100 55 108 56" fill="white"/>
+    <path d="M96 54 Q88 50 84 58 Q82 66 88 68 Q94 62 100 60" fill="white" opacity="0.8"/>
+
+    <!-- Cuello -->
+    <path d="M104 68 Q96 72 92 84 Q90 96 98 100 Q108 96 116 82 Q120 72 112 66 Z"/>
+
+    <!-- Cuerpo -->
+    <ellipse cx="82" cy="118" rx="30" ry="22" transform="rotate(-10 82 118)"/>
+
+    <!-- Patas delanteras -->
+    <rect x="90" y="132" width="8" height="28" rx="4" transform="rotate(5 90 132)"/>
+    <rect x="78" y="134" width="8" height="26" rx="4" transform="rotate(-8 78 134)"/>
+    <!-- Pezuñas delanteras -->
+    <ellipse cx="94" cy="162" rx="5" ry="3" transform="rotate(5 94 162)"/>
+    <ellipse cx="74" cy="161" rx="5" ry="3" transform="rotate(-8 74 161)"/>
+
+    <!-- Patas traseras -->
+    <rect x="58" y="130" width="8" height="30" rx="4" transform="rotate(-5 58 130)"/>
+    <rect x="46" y="128" width="8" height="28" rx="4" transform="rotate(10 46 128)"/>
+    <!-- Pezuñas traseras -->
+    <ellipse cx="56" cy="161" rx="5" ry="3" transform="rotate(-5 56 161)"/>
+    <ellipse cx="50" cy="157" rx="5" ry="3" transform="rotate(10 50 157)"/>
+
+    <!-- Cola -->
+    <path d="M54 110 Q40 108 34 120 Q30 130 38 138 Q44 128 52 122 Q56 116 54 110Z" opacity="0.9"/>
+    <path d="M52 112 Q36 112 32 126 Q34 134 42 132" fill="none" stroke="white" stroke-width="2" opacity="0.6"/>
+  </g>
+
+  <!-- Texto POTROS debajo -->
+  <text x="100" y="186" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="white" letter-spacing="4" opacity="0.9">POTROS</text>
+</svg>
