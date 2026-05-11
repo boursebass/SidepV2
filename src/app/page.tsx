@@ -1,9 +1,13 @@
 import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
 
 /**
- * Mock root: siempre manda a login.
- * Bloque 8 reemplaza por: si hay sesión, redirect a /reservar.
+ * Root: si hay sesión activa → /reservar. Si no → /login.
  */
-export default function RootPage() {
-  redirect('/login');
+export default async function RootPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  redirect(user ? '/reservar' : '/login');
 }

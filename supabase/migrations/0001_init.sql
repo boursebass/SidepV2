@@ -148,7 +148,11 @@ create table bookings (
 create index bookings_user_starts_idx     on bookings(user_id, starts_at desc);
 create index bookings_facility_starts_idx on bookings(facility_id, starts_at);
 create index bookings_status_starts_idx   on bookings(status, starts_at);
-create index bookings_active_day_idx      on bookings(user_id, (starts_at::date))
+-- Multicolumn parcial: filtra por usuario + estado vivo, ordenado por timestamp.
+-- Sin cast::date para mantener IMMUTABLE (Postgres rechaza casts STABLE en indexes).
+-- La query del trigger enforce_daily_booking_limit usa este índice por user_id+status,
+-- luego filtra in-memory por fecha (volumen esperado bajo).
+create index bookings_active_day_idx      on bookings(user_id, starts_at)
   where status in ('pending_review','approved','auto_approved');
 
 create trigger bookings_set_updated_at

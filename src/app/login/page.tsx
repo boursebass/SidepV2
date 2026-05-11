@@ -1,18 +1,29 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useActionState, useState } from 'react';
 import { Icon } from '@/components/icons';
 import { PotrosLogo } from '@/components/potros-logo';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { signInWithMagicLink, type SignInResult } from './actions';
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [studentId, setStudentId] = useState('00012345');
-  const [sent, setSent] = useState(false);
+  const [sentEmail, setSentEmail] = useState('');
+
+  const [result, formAction, isPending] = useActionState<SignInResult | null, FormData>(
+    async (_prev, formData) => {
+      const studentId = String(formData.get('studentId') ?? '');
+      const out = await signInWithMagicLink(formData);
+      if (out.ok) setSentEmail(`${studentId}@potros.itson.edu.mx`);
+      return out;
+    },
+    null,
+  );
+
+  const sent = result?.ok === true;
+  const error = result && result.ok === false ? result.error : null;
 
   if (sent) {
     return (
@@ -56,22 +67,12 @@ export default function LoginPage() {
           >
             Enviamos un enlace a{' '}
             <span className="sd-mono" style={{ color: 'var(--text)' }}>
-              {studentId}@potros.itson.edu.mx
+              {sentEmail}
             </span>
             . Caduca en 10 minutos.
           </div>
-          <div
-            style={{
-              marginTop: 18,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
-          >
-            <Button variant="primary" onClick={() => router.push('/reservar')}>
-              Ya entré (demo) — saltar al app
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setSent(false)}>
+          <div style={{ marginTop: 18 }}>
+            <Button variant="ghost" size="sm" onClick={() => window.location.reload()}>
               ← Cambiar correo
             </Button>
           </div>
@@ -97,7 +98,6 @@ export default function LoginPage() {
         }
       `}</style>
 
-      {/* Brand panel — desktop only */}
       <div
         className="login-brand"
         style={{
@@ -133,25 +133,11 @@ export default function LoginPage() {
         </div>
 
         <div style={{ position: 'relative', maxWidth: 460 }}>
-          <div
-            style={{
-              fontSize: 44,
-              fontWeight: 700,
-              letterSpacing: -1,
-              lineHeight: 1.05,
-            }}
-          >
+          <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: -1, lineHeight: 1.05 }}>
             Tus canchas, en{' '}
             <span style={{ color: 'var(--potros-yellow)' }}>tres clicks</span>.
           </div>
-          <div
-            style={{
-              fontSize: 16,
-              opacity: 0.85,
-              marginTop: 14,
-              lineHeight: 1.5,
-            }}
-          >
+          <div style={{ fontSize: 16, opacity: 0.85, marginTop: 14, lineHeight: 1.5 }}>
             Verifica tu cuenta una vez y reserva el resto del semestre sin esperar
             aprobaciones.
           </div>
@@ -174,7 +160,6 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Form */}
       <div
         style={{
           display: 'flex',
@@ -204,14 +189,7 @@ export default function LoginPage() {
             }
           `}</style>
 
-          <div
-            style={{
-              fontSize: 26,
-              fontWeight: 700,
-              letterSpacing: -0.5,
-              lineHeight: 1.1,
-            }}
-          >
+          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.5, lineHeight: 1.1 }}>
             Inicia sesión
           </div>
           <div style={{ fontSize: 14, color: 'var(--text-2)', marginTop: 6 }}>
@@ -219,10 +197,7 @@ export default function LoginPage() {
           </div>
 
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSent(true);
-            }}
+            action={formAction}
             style={{
               marginTop: 24,
               display: 'flex',
@@ -231,12 +206,12 @@ export default function LoginPage() {
             }}
           >
             <Field
-              label="Correo institucional"
-              hint="Solo se permiten correos @potros.itson.edu.mx"
+              label="Matrícula"
+              hint="Te enviamos el enlace a tu correo @potros.itson.edu.mx"
             >
               <Input
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
+                name="studentId"
+                placeholder="00012345"
                 prefix={<Icon name="mail" size={18} />}
                 suffix={
                   <span
@@ -247,15 +222,32 @@ export default function LoginPage() {
                   </span>
                 }
                 autoComplete="username"
+                inputMode="numeric"
+                pattern="\d{6,10}"
                 required
               />
             </Field>
+            {error && (
+              <div
+                style={{
+                  background: 'var(--danger-50)',
+                  color: 'var(--danger)',
+                  borderRadius: 10,
+                  padding: '10px 12px',
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                {error}
+              </div>
+            )}
             <Button
               type="submit"
               variant="primary"
+              disabled={isPending}
               icon={<Icon name="send" size={18} />}
             >
-              Enviar enlace mágico
+              {isPending ? 'Enviando…' : 'Enviar enlace mágico'}
             </Button>
           </form>
 
